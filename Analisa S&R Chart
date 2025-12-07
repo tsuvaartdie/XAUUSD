@@ -1,0 +1,820 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Golden Fairy - XAUUSD Pro</title>
+  
+  <!-- Fonts: Inter untuk UI, Playfair Display untuk Logo (mirip gambar), JetBrains untuk Angka -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Playfair+Display:wght@700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  
+  <!-- Chart.js & Plugins -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/luxon@3.4.3/build/global/luxon.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon@1.3.1/dist/chartjs-adapter-luxon.umd.min.js"></script>
+  <script src="https://www.chartjs.org/chartjs-chart-financial/chartjs-chart-financial.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-annotation@3.0.1/dist/chartjs-plugin-annotation.min.js"></script>
+
+  <style>
+    :root {
+      --bg-dark: #050b14; /* Lebih gelap agar emas lebih menyala */
+      --bg-panel: rgba(20, 30, 48, 0.7);
+      --border-color: rgba(251, 191, 36, 0.15); /* Border emas tipis */
+      --accent-gold: #fbbf24;    /* Gold Utama */
+      --accent-gold-dim: #d97706;
+      --accent-buy: #10b981;    /* Green */
+      --accent-sell: #ef4444;   /* Red */
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5);
+      --backdrop-blur: 16px;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-dark);
+      background-image: 
+        radial-gradient(circle at 10% 20%, rgba(251, 191, 36, 0.08) 0%, transparent 40%),
+        radial-gradient(circle at 90% 90%, rgba(16, 185, 129, 0.05) 0%, transparent 40%);
+      color: var(--text-main);
+      margin: 0;
+      padding: 20px;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Glassmorphism Card Style */
+    .glass-panel {
+      background: var(--bg-panel);
+      backdrop-filter: blur(var(--backdrop-blur));
+      -webkit-backdrop-filter: blur(var(--backdrop-blur));
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: var(--glass-shadow);
+      margin-bottom: 20px;
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    
+    .glass-panel:hover {
+      box-shadow: 0 10px 40px rgba(251, 191, 36, 0.05);
+      border-color: rgba(251, 191, 36, 0.3);
+    }
+
+    /* Layout Grid */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 24px;
+      max-width: 1600px;
+      margin: 0 auto;
+      padding-bottom: 60px;
+    }
+
+    @media (max-width: 1024px) {
+      .dashboard-grid { grid-template-columns: 1fr; }
+    }
+
+    /* BRANDING & LOGO SVG RECREATION */
+    .brand-container {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 30px;
+      text-align: center;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border-color);
+    }
+    
+    .logo-wrapper {
+      width: 120px;
+      height: 120px;
+      margin-bottom: 10px;
+      filter: drop-shadow(0 0 15px rgba(251, 191, 36, 0.3));
+      animation: float 6s ease-in-out infinite;
+    }
+
+    .brand-title { 
+      font-family: 'Playfair Display', serif; /* Font Serif mirip logo asli */
+      font-size: 1.8rem; 
+      color: var(--accent-gold); 
+      margin: 5px 0 0 0; 
+      line-height: 1;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .brand-subtitle {
+      font-family: 'Playfair Display', serif;
+      font-size: 1.8rem;
+      color: var(--accent-gold);
+      margin: 0;
+      line-height: 1;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    
+    .app-version { color: var(--text-muted); font-size: 0.75rem; margin-top: 8px; letter-spacing: 2px; }
+
+    @keyframes float {
+      0% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+      100% { transform: translateY(0px); }
+    }
+
+    /* Controls */
+    .control-group { margin-bottom: 20px; }
+    label { display: block; font-size: 0.8rem; color: var(--text-muted); margin-bottom: 8px; text-transform: uppercase; letter-spacing: 0.5px; }
+    
+    input, select {
+      width: 100%;
+      padding: 12px 14px;
+      background: rgba(5, 11, 20, 0.6);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 8px;
+      color: var(--text-main);
+      font-family: 'Inter', sans-serif;
+      transition: all 0.2s;
+    }
+    input:focus, select:focus {
+      outline: none;
+      border-color: var(--accent-gold);
+      box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.1);
+    }
+
+    .hidden { display: none !important; }
+
+    /* Buttons */
+    button {
+      padding: 12px 16px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+      width: 100%;
+      margin-bottom: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .btn-primary { 
+      background: linear-gradient(135deg, var(--accent-gold) 0%, var(--accent-gold-dim) 100%); 
+      color: #000; 
+      box-shadow: 0 4px 15px rgba(251, 191, 36, 0.3);
+    }
+    .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(251, 191, 36, 0.4); }
+    
+    .btn-demo { background: transparent; color: var(--text-muted); border: 1px solid rgba(255,255,255,0.1); }
+    .btn-demo:hover { background: rgba(255,255,255,0.05); color: var(--text-main); }
+
+    /* Toggle Buttons Group */
+    .btn-group { display: flex; gap: 8px; margin-bottom: 0; width: auto; }
+    .btn-group button { width: auto; padding: 6px 12px; font-size: 0.8rem; margin: 0; border: 1px solid var(--border-color); background: transparent; color: var(--text-muted); }
+    .btn-group button.active { background: rgba(251, 191, 36, 0.1); color: var(--accent-gold); border-color: var(--accent-gold); }
+
+    /* Price Big Display */
+    .price-card {
+      text-align: center;
+      padding: 20px;
+      background: linear-gradient(180deg, rgba(251, 191, 36, 0.05) 0%, rgba(0,0,0,0) 100%);
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      margin-bottom: 25px;
+    }
+    .current-price { font-family: 'JetBrains Mono', monospace; font-size: 2.2rem; font-weight: 700; color: var(--text-main); letter-spacing: -1px; }
+    .price-change { font-size: 1rem; margin-top: 5px; font-weight: 600; }
+    .price-up { color: var(--accent-buy); text-shadow: 0 0 10px rgba(16, 185, 129, 0.3); }
+    .price-down { color: var(--accent-sell); text-shadow: 0 0 10px rgba(239, 68, 68, 0.3); }
+
+    /* Chart Area */
+    .chart-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(255,255,255,0.05); padding-bottom: 15px; margin-bottom: 15px; }
+    .chart-container { position: relative; height: 500px; width: 100%; }
+    .rsi-container { position: relative; height: 160px; width: 100%; margin-top: 15px; display: none; border-top: 1px solid rgba(255,255,255,0.05); padding-top: 15px; }
+    .rsi-container.show { display: block; }
+
+    /* SR Levels */
+    .sr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); gap: 10px; }
+    .sr-chip {
+      background: rgba(255,255,255,0.02);
+      padding: 10px;
+      border-radius: 8px;
+      text-align: center;
+      border: 1px solid transparent;
+      transition: all 0.2s;
+    }
+    .sr-chip:hover { background: rgba(255,255,255,0.05); }
+    .sr-label { font-size: 0.7rem; color: var(--text-muted); display: block; margin-bottom: 4px; }
+    .sr-val { font-family: 'JetBrains Mono', monospace; font-size: 0.95rem; font-weight: 700; color: var(--text-main); }
+    .sr-res { border-top: 2px solid var(--accent-sell); }
+    .sr-sup { border-top: 2px solid var(--accent-buy); }
+    .sr-piv { border-top: 2px solid var(--accent-gold); }
+
+    /* Signal Zones */
+    .zone-card {
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      border-left: 4px solid;
+      background: rgba(255,255,255,0.03);
+      position: relative;
+      overflow: hidden;
+    }
+    .zone-buy { border-color: var(--accent-buy); }
+    .zone-buy::after { content:''; position: absolute; top:0; left:0; width:100%; height:100%; background: linear-gradient(90deg, rgba(16, 185, 129, 0.1) 0%, transparent 100%); pointer-events: none; }
+    .zone-sell { border-color: var(--accent-sell); }
+    .zone-sell::after { content:''; position: absolute; top:0; left:0; width:100%; height:100%; background: linear-gradient(90deg, rgba(239, 68, 68, 0.1) 0%, transparent 100%); pointer-events: none; }
+    
+    .zone-header { font-weight: 700; font-size: 0.95rem; margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 2; }
+    .zone-desc { font-size: 0.85rem; color: var(--text-muted); position: relative; z-index: 2; line-height: 1.4; }
+    
+    .badge { padding: 3px 8px; border-radius: 4px; font-size: 0.7rem; text-transform: uppercase; font-weight: 800; letter-spacing: 0.5px; }
+    .badge-buy { background: var(--accent-buy); color: #000; }
+    .badge-sell { background: var(--accent-sell); color: #fff; }
+
+    /* Table */
+    .table-container { overflow-x: auto; max-height: 350px; }
+    table { width: 100%; border-collapse: collapse; font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; }
+    th { text-align: left; color: var(--accent-gold); padding: 12px; border-bottom: 1px solid rgba(251, 191, 36, 0.2); position: sticky; top: 0; background: #0b1421; z-index: 5; }
+    td { padding: 12px; border-bottom: 1px solid rgba(255,255,255,0.03); color: var(--text-muted); }
+    tr:hover td { background: rgba(251, 191, 36, 0.05); color: var(--text-main); }
+
+    /* Loader */
+    #loadingOverlay {
+      position: fixed; top:0; left:0; width:100%; height:100%;
+      background: rgba(5, 11, 20, 0.9);
+      backdrop-filter: blur(8px);
+      display: flex; flex-direction: column; justify-content: center; align-items: center;
+      z-index: 9999;
+      display: none;
+    }
+    .spinner {
+      width: 50px; height: 50px;
+      border: 3px solid rgba(251, 191, 36, 0.1);
+      border-top-color: var(--accent-gold);
+      border-radius: 50%;
+      animation: spin 1s cubic-bezier(0.55, 0.055, 0.675, 0.19) infinite;
+    }
+    @keyframes spin { 100% { transform: rotate(360deg); } }
+
+    /* Footer Credit */
+    .dev-credit {
+      position: fixed;
+      bottom: 20px;
+      right: 25px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      color: var(--accent-gold);
+      opacity: 0.7;
+      background: rgba(0,0,0,0.6);
+      padding: 6px 12px;
+      border-radius: 20px;
+      border: 1px solid rgba(251, 191, 36, 0.2);
+      backdrop-filter: blur(4px);
+      z-index: 1000;
+      pointer-events: none;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.3);
+    }
+  </style>
+</head>
+<body>
+
+  <div id="loadingOverlay">
+    <div class="spinner"></div>
+    <p style="margin-top: 20px; color: var(--accent-gold); font-size: 0.9rem; letter-spacing: 1px;">CONNECTING MARKET DATA...</p>
+  </div>
+
+  <div class="dashboard-grid">
+    
+    <!-- SIDEBAR -->
+    <aside>
+      <div class="glass-panel">
+        
+        <!-- LOGO SVG CUSTOM -->
+        <div class="brand-container">
+          <svg class="logo-wrapper" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <!-- Lingkaran Luar Hiasan (Opsional) -->
+            <circle cx="100" cy="100" r="95" stroke="#fbbf24" stroke-opacity="0.1" stroke-width="1" stroke-dasharray="5 5"/>
+            
+            <!-- Grafik Batang (4 Batang Naik) -->
+            <rect x="110" y="110" width="15" height="40" rx="2" fill="#fbbf24" fill-opacity="0.6"/>
+            <rect x="130" y="90" width="15" height="60" rx="2" fill="#fbbf24" fill-opacity="0.7"/>
+            <rect x="150" y="70" width="15" height="80" rx="2" fill="#fbbf24" fill-opacity="0.8"/>
+            <rect x="170" y="50" width="15" height="100" rx="2" fill="#fbbf24"/>
+
+            <!-- Panah Naik (Simbol Profit) -->
+            <path d="M120 90 L170 30 L160 30 M170 30 L170 40" stroke="#fbbf24" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+            <!-- Siluet Peri (Representasi Abstrak dari Gambar) -->
+            <!-- Sayap -->
+            <path d="M40 60 C20 30 70 10 90 50 C100 70 80 90 70 80" stroke="#fbbf24" stroke-width="2" fill="none"/>
+            <path d="M45 70 C25 80 50 110 70 90" stroke="#fbbf24" stroke-width="2" fill="none"/>
+            
+            <!-- Tubuh & Kepala -->
+            <path d="M85 45 C95 45 100 55 95 60 C95 60 105 70 100 90 C95 110 70 140 50 150 C70 140 90 120 95 100" fill="#fbbf24"/>
+            
+            <!-- Tangan Menunjuk ke Grafik -->
+            <path d="M95 80 Q110 75 125 65" stroke="#fbbf24" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          
+          <h1 class="brand-title">GOLDEN</h1>
+          <h2 class="brand-subtitle">FAIRY</h2>
+          <div class="app-version">XAUUSD ANALYTICS SUITE</div>
+        </div>
+        
+        <div class="price-card">
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:5px;">HARGA SAAT INI (USD)</div>
+          <div id="priceValue" class="current-price">--.--</div>
+          <div id="priceChange" class="price-change">Menunggu Data...</div>
+        </div>
+
+        <div class="control-group" id="apiKeyInputGroup">
+          <label>API Key (Twelve Data)</label>
+          <input type="password" id="apikey" placeholder="Paste Key disini..." style="text-align:center;">
+          <div style="text-align:center; font-size:0.65rem; color:var(--text-muted); margin-top:5px;">Kosongkan jika menggunakan Internal Key</div>
+        </div>
+
+        <div class="control-group hidden"> <!-- Hidden karena user minta fokus XAUUSD -->
+          <label>Instrumen</label>
+          <select id="symbol">
+            <option value="XAU/USD" selected>XAU/USD (Gold)</option>
+          </select>
+        </div>
+
+        <div class="control-group">
+          <label>Timeframe</label>
+          <select id="tf">
+            <option value="1min">1 Menit</option>
+            <option value="5min">5 Menit</option>
+            <option value="15min">15 Menit</option>
+            <option value="30min">30 Menit</option>
+            <option value="1h" selected>1 Jam</option>
+            <option value="4h">4 Jam</option>
+            <option value="1day">Harian</option>
+          </select>
+        </div>
+
+        <button class="btn-primary" onclick="initFetch()">Load Data Chart</button>
+        <button class="btn-demo" onclick="loadDemoData()">Mode Demo</button>
+      </div>
+
+      <div class="glass-panel">
+        <h3 style="color:var(--accent-gold); margin-top:0; font-size:1rem; border-bottom:1px solid rgba(255,255,255,0.1); padding-bottom:10px;">Analisis Sinyal</h3>
+        <div id="entryZonesList">
+          <div style="text-align:center; padding: 20px; color: var(--text-muted); font-size: 0.85rem;">
+            Silakan load data untuk melihat analisis AI Sederhana.
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main>
+      <!-- CHART PANEL -->
+      <div class="glass-panel" style="padding: 20px;">
+        <div class="chart-header">
+          <div>
+            <h2 style="margin:0; font-size:1.2rem; color:var(--text-main);">Technical Chart</h2>
+            <span style="font-size:0.8rem; color:var(--text-muted);">Real-time Visualization</span>
+          </div>
+          <div class="btn-group">
+            <button class="active" id="btnTypeCandle" onclick="setChartType('candlestick')">CANDLE</button>
+            <button id="btnTypeLine" onclick="setChartType('line')">LINE</button>
+            <button id="btnToggleRSI" onclick="toggleRSI()">RSI</button>
+          </div>
+        </div>
+
+        <div class="chart-container">
+          <canvas id="mainChart"></canvas>
+        </div>
+        <div class="rsi-container" id="rsiContainer">
+          <canvas id="rsiChart"></canvas>
+        </div>
+      </div>
+
+      <!-- KEY LEVELS -->
+      <div class="glass-panel">
+        <h3 style="color:var(--text-main); font-size:1rem; margin-top:0;">Key Levels (Dynamic Support & Resistance)</h3>
+        <div id="srContainer" class="sr-grid">
+          <div class="sr-chip"><span class="sr-label">Status</span><span class="sr-val" style="font-size:0.8rem">Menunggu...</span></div>
+        </div>
+      </div>
+
+      <!-- DATA TABLE -->
+      <div class="glass-panel">
+        <h3 style="color:var(--text-main); font-size:1rem; margin-top:0;">Historical Data (Last 10 Candles)</h3>
+        <div class="table-container">
+          <table id="dataTable">
+            <thead>
+              <tr>
+                <th>WAKTU (LOKAL)</th>
+                <th>OPEN</th>
+                <th>HIGH</th>
+                <th>LOW</th>
+                <th>CLOSE</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- CREDIT FOOTER -->
+  <div class="dev-credit">dev by @tsuvaartdie 2025</div>
+
+  <script>
+    // =================================================================
+    // KONFIGURASI API KEY (EDIT BAGIAN INI)
+    // =================================================================
+    
+    // Masukkan API Key Twelve Data Anda di bawah ini.
+    const INTERNAL_API_KEY = ""; 
+
+    // =================================================================
+
+    // --- STATE ---
+    let mainChartInstance = null;
+    let rsiChartInstance = null;
+    let chartType = 'candlestick'; 
+    let currentData = [];
+    
+    // --- SETUP AWAL ---
+    document.addEventListener('DOMContentLoaded', () => {
+      checkApiKeySetup();
+    });
+
+    function checkApiKeySetup() {
+      const inputGroup = document.getElementById('apiKeyInputGroup');
+      if (INTERNAL_API_KEY && INTERNAL_API_KEY.length > 5) {
+        inputGroup.classList.add('hidden');
+        console.log("Menggunakan API Key Internal.");
+      } else {
+        const savedKey = localStorage.getItem('td_apikey');
+        if (savedKey) document.getElementById('apikey').value = savedKey;
+      }
+    }
+
+    function showLoading(show) {
+      document.getElementById('loadingOverlay').style.display = show ? 'flex' : 'none';
+    }
+
+    // Fungsi Demo Data
+    function loadDemoData() {
+      showLoading(true);
+      setTimeout(() => {
+        const now = new Date();
+        const demoData = [];
+        let price = 2300.00; // Harga emas contoh
+        
+        for(let i = 0; i < 60; i++) {
+          const time = new Date(now.getTime() - (60 - i) * 60 * 60 * 1000); 
+          const open = price;
+          const change = (Math.random() - 0.5) * 5;
+          const close = open + change;
+          const high = Math.max(open, close) + Math.random() * 2;
+          const low = Math.min(open, close) - Math.random() * 2;
+          
+          demoData.push({
+            datetime: time.toISOString(),
+            open: open.toFixed(2),
+            high: high.toFixed(2),
+            low: low.toFixed(2),
+            close: close.toFixed(2)
+          });
+          price = close;
+        }
+
+        processData(demoData, "XAU/USD (DEMO MODE)");
+        showLoading(false);
+      }, 1000);
+    }
+
+    async function initFetch() {
+      let apiKey = "";
+
+      if (INTERNAL_API_KEY && INTERNAL_API_KEY.length > 5) {
+        apiKey = INTERNAL_API_KEY;
+      } else {
+        apiKey = document.getElementById('apikey').value.trim();
+      }
+      
+      const symbol = "XAU/USD"; // Hardcoded for focus
+      const interval = document.getElementById('tf').value;
+
+      if (!apiKey) {
+        alert("API Key Kosong! Mohon masukkan API Key.");
+        return;
+      }
+
+      if (!INTERNAL_API_KEY) {
+        localStorage.setItem('td_apikey', apiKey);
+      }
+
+      showLoading(true);
+
+      try {
+        const url = `https://api.twelvedata.com/time_series?symbol=${symbol}&interval=${interval}&apikey=${apiKey}&outputsize=60`;
+        const response = await fetch(url);
+        const json = await response.json();
+
+        if (json.status === 'error') {
+          throw new Error(json.message);
+        }
+
+        const data = json.values.reverse();
+        processData(data, symbol);
+
+      } catch (error) {
+        alert("Gagal mengambil data: " + error.message);
+        console.error(error);
+      } finally {
+        showLoading(false);
+      }
+    }
+
+    function processData(data, symbolLabel) {
+      currentData = data;
+      
+      const parsedData = data.map(d => ({
+        x: new Date(d.datetime).getTime(), 
+        o: parseFloat(d.open),
+        h: parseFloat(d.high),
+        l: parseFloat(d.low),
+        c: parseFloat(d.close)
+      }));
+
+      const closes = parsedData.map(d => d.c);
+      const lastPrice = closes[closes.length - 1];
+      const prevPrice = closes[closes.length - 2];
+
+      updatePriceDisplay(lastPrice, prevPrice);
+      const rsi = calculateRSI(closes);
+      const srLevels = calculateSR(parsedData);
+      
+      renderMainChart(parsedData, srLevels, symbolLabel);
+      renderRSIChart(parsedData.map(d => d.x), rsi);
+
+      updateSRPanel(srLevels, lastPrice);
+      analyzeZones(lastPrice, srLevels, rsi[rsi.length-1]);
+      updateTable(parsedData);
+    }
+
+    function updatePriceDisplay(current, prev) {
+      const elVal = document.getElementById('priceValue');
+      const elChange = document.getElementById('priceChange');
+      
+      elVal.textContent = current.toFixed(2);
+      
+      const diff = current - prev;
+      const pct = (diff / prev) * 100;
+      const sign = diff >= 0 ? '+' : '';
+      
+      elChange.textContent = `${sign}${diff.toFixed(2)} (${sign}${pct.toFixed(2)}%)`;
+      elChange.className = diff >= 0 ? 'price-change price-up' : 'price-change price-down';
+    }
+
+    // --- CHART LOGIC ---
+
+    function setChartType(type) {
+      chartType = type;
+      document.getElementById('btnTypeCandle').className = type === 'candlestick' ? 'active' : '';
+      document.getElementById('btnTypeLine').className = type === 'line' ? 'active' : '';
+      
+      if(currentData.length > 0) {
+        processData(currentData, "XAU/USD"); 
+      }
+    }
+
+    function toggleRSI() {
+      const container = document.getElementById('rsiContainer');
+      const btn = document.getElementById('btnToggleRSI');
+      container.classList.toggle('show');
+      btn.classList.toggle('active');
+    }
+
+    function renderMainChart(data, levels, title) {
+      const ctx = document.getElementById('mainChart').getContext('2d');
+      if (mainChartInstance) mainChartInstance.destroy();
+
+      let dataset;
+      if (chartType === 'candlestick') {
+        dataset = {
+          label: 'Price',
+          data: data,
+          color: { up: '#10b981', down: '#ef4444', unchanged: '#94a3b8' },
+          borderColor: { up: '#10b981', down: '#ef4444', unchanged: '#94a3b8' },
+          borderWidth: 1
+        };
+      } else {
+        dataset = {
+          label: 'Close Price',
+          data: data.map(d => ({x: d.x, y: d.c})),
+          borderColor: '#3b82f6',
+          backgroundColor: 'rgba(59, 130, 246, 0.1)',
+          fill: true,
+          tension: 0.2,
+          pointRadius: 1
+        };
+      }
+
+      const annotations = {};
+      const createLine = (val, color, labelText) => ({
+        type: 'line',
+        yMin: val, yMax: val,
+        borderColor: color, borderWidth: 1, borderDash: [4, 4],
+        label: {
+          display: true, content: `${labelText} ${val}`, position: 'start',
+          backgroundColor: color, color: '#000', font: { size: 10, weight:'bold' }
+        }
+      });
+
+      annotations.res = createLine(levels.resistance, 'rgba(239, 68, 68, 0.8)', 'RES (H)');
+      annotations.sup = createLine(levels.support, 'rgba(16, 185, 129, 0.8)', 'SUP (L)');
+      annotations.pivot = createLine(levels.pivot, 'rgba(251, 191, 36, 0.8)', 'PIVOT');
+
+      mainChartInstance = new Chart(ctx, {
+        type: chartType, 
+        data: { datasets: [dataset] },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
+          plugins: {
+            legend: { display: false },
+            title: { display: false },
+            annotation: { annotations },
+            tooltip: {
+                backgroundColor: 'rgba(5, 11, 20, 0.9)',
+                titleColor: '#fbbf24',
+                bodyColor: '#f8fafc',
+                borderColor: 'rgba(251, 191, 36, 0.3)',
+                borderWidth: 1
+            }
+          },
+          scales: {
+            x: {
+              type: 'time',
+              time: { unit: 'minute', displayFormats: { minute: 'HH:mm' }, tooltipFormat: 'dd MMM HH:mm' },
+              grid: { color: 'rgba(255, 255, 255, 0.05)' },
+              ticks: { color: '#94a3b8' }
+            },
+            y: {
+              grid: { color: 'rgba(255, 255, 255, 0.05)' },
+              ticks: { color: '#94a3b8' }
+            }
+          }
+        }
+      });
+    }
+
+    function renderRSIChart(times, rsiValues) {
+      const ctx = document.getElementById('rsiChart').getContext('2d');
+      if (rsiChartInstance) rsiChartInstance.destroy();
+
+      const cleanData = [];
+      for(let i=0; i<times.length; i++) {
+        if (rsiValues[i] !== null) cleanData.push({ x: times[i], y: rsiValues[i] });
+      }
+
+      rsiChartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          datasets: [{
+            label: 'RSI (14)',
+            data: cleanData,
+            borderColor: '#a855f7', borderWidth: 2, pointRadius: 0, fill: false
+          }]
+        },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            annotation: {
+              annotations: {
+                upper: { type: 'line', yMin: 70, yMax: 70, borderColor: 'rgba(239, 68, 68, 0.5)', borderDash: [2,2], label: {display:true, content:'Overbought', position:'end', color:'rgba(239,68,68,0.7)', font:{size:9}} },
+                lower: { type: 'line', yMin: 30, yMax: 30, borderColor: 'rgba(16, 185, 129, 0.5)', borderDash: [2,2], label: {display:true, content:'Oversold', position:'end', color:'rgba(16,185,129,0.7)', font:{size:9}} }
+              }
+            }
+          },
+          scales: {
+            x: { type: 'time', display: false },
+            y: { min: 0, max: 100, grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#94a3b8', stepSize: 30 } }
+          }
+        }
+      });
+    }
+
+    // --- INDICATORS & MATH ---
+
+    function calculateRSI(closes, period = 14) {
+      if (closes.length < period) return new Array(closes.length).fill(null);
+      const rsi = [];
+      let gains = 0, losses = 0;
+      for (let i = 1; i <= period; i++) {
+        const diff = closes[i] - closes[i - 1];
+        if (diff >= 0) gains += diff; else losses += Math.abs(diff);
+      }
+      let avgGain = gains / period;
+      let avgLoss = losses / period;
+      for(let i=0; i<period; i++) rsi.push(null);
+      let rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
+      rsi.push(100 - (100 / (1 + rs)));
+      for (let i = period + 1; i < closes.length; i++) {
+        const diff = closes[i] - closes[i - 1];
+        const currentGain = diff > 0 ? diff : 0;
+        const currentLoss = diff < 0 ? Math.abs(diff) : 0;
+        avgGain = ((avgGain * (period - 1)) + currentGain) / period;
+        avgLoss = ((avgLoss * (period - 1)) + currentLoss) / period;
+        rs = avgLoss === 0 ? 100 : avgGain / avgLoss;
+        rsi.push(100 - (100 / (1 + rs)));
+      }
+      return rsi;
+    }
+
+    function calculateSR(data) {
+      let highest = -Infinity, lowest = Infinity;
+      data.forEach(d => {
+        if(d.h > highest) highest = d.h;
+        if(d.l < lowest) lowest = d.l;
+      });
+      const last = data[data.length - 1];
+      const pp = (last.h + last.l + last.c) / 3;
+      const r1 = (2 * pp) - last.l;
+      const s1 = (2 * pp) - last.h;
+      return {
+        resistance: highest.toFixed(2),
+        support: lowest.toFixed(2),
+        pivot: pp.toFixed(2),
+        r1: r1.toFixed(2),
+        s1: s1.toFixed(2)
+      };
+    }
+
+    function updateSRPanel(levels, currentPrice) {
+      const container = document.getElementById('srContainer');
+      const nearRes = Math.abs(currentPrice - levels.resistance) < (currentPrice * 0.001);
+      const nearSup = Math.abs(currentPrice - levels.support) < (currentPrice * 0.001);
+
+      container.innerHTML = `
+        <div class="sr-chip sr-res" ${nearRes ? 'style="background:rgba(239, 68, 68, 0.2)"' : ''}>
+          <span class="sr-label">RESISTANCE</span><span class="sr-val">${levels.resistance}</span>
+        </div>
+        <div class="sr-chip sr-res"><span class="sr-label">R1</span><span class="sr-val">${levels.r1}</span></div>
+        <div class="sr-chip sr-piv"><span class="sr-label">PIVOT</span><span class="sr-val">${levels.pivot}</span></div>
+        <div class="sr-chip sr-sup"><span class="sr-label">S1</span><span class="sr-val">${levels.s1}</span></div>
+        <div class="sr-chip sr-sup" ${nearSup ? 'style="background:rgba(16, 185, 129, 0.2)"' : ''}>
+          <span class="sr-label">SUPPORT</span><span class="sr-val">${levels.support}</span>
+        </div>
+      `;
+    }
+
+    function analyzeZones(price, levels, rsi) {
+      const list = document.getElementById('entryZonesList');
+      list.innerHTML = '';
+      let zones = [];
+      const p = parseFloat(price);
+      const r2 = parseFloat(levels.resistance);
+      const s2 = parseFloat(levels.support);
+      
+      if (rsi > 70) zones.push({ type: 'sell', title: 'RSI OVERBOUGHT', desc: `RSI di ${rsi.toFixed(1)}. Harga jenuh beli, potensi koreksi turun.` });
+      else if (rsi < 30) zones.push({ type: 'buy', title: 'RSI OVERSOLD', desc: `RSI di ${rsi.toFixed(1)}. Harga jenuh jual, potensi pembalikan naik.` });
+
+      if (p >= r2) zones.push({ type: 'sell', title: 'BREAKOUT RESISTANCE', desc: `Harga menembus High (${r2}). Waspada pembalikan palsu (False Break).` });
+      else if (Math.abs(p - r2) < 2) zones.push({ type: 'sell', title: 'TESTING RESISTANCE', desc: 'Harga mendekati Resistance Kuat. Siap-siap sell jika ada penolakan.' });
+
+      if (p <= s2) zones.push({ type: 'buy', title: 'BREAKDOWN SUPPORT', desc: `Harga menembus Low (${s2}).` });
+      else if (Math.abs(p - s2) < 2) zones.push({ type: 'buy', title: 'TESTING SUPPORT', desc: 'Harga memantul di Support Kuat. Potensi buy jika candle hijau muncul.' });
+
+      if (zones.length === 0) {
+        list.innerHTML = `<div class="zone-card" style="border-left-color:var(--text-muted);"><div class="zone-header">NETRAL (WAIT & SEE)</div><div class="zone-desc">Belum ada sinyal kuat. Harga berada di tengah range Pivot.</div></div>`;
+      } else {
+        zones.forEach(z => {
+          const badge = z.type === 'buy' ? '<span class="badge badge-buy">BUY SIGNAL</span>' : '<span class="badge badge-sell">SELL SIGNAL</span>';
+          list.innerHTML += `<div class="zone-card zone-${z.type}"><div class="zone-header">${z.title} ${badge}</div><div class="zone-desc">${z.desc}</div></div>`;
+        });
+      }
+    }
+
+    function updateTable(data) {
+      const tbody = document.querySelector('#dataTable tbody');
+      tbody.innerHTML = '';
+      const recent = [...data].reverse().slice(0, 10);
+      recent.forEach(d => {
+        const row = document.createElement('tr');
+        const dateStr = new Date(d.x).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        let colorClass = '';
+        if (d.c > d.o) colorClass = 'price-up'; else if (d.c < d.o) colorClass = 'price-down';
+        
+        // Format angka desimal 2 digit
+        row.innerHTML = `<td>${dateStr}</td><td>${d.o.toFixed(2)}</td><td>${d.h.toFixed(2)}</td><td>${d.l.toFixed(2)}</td><td class="${colorClass}" style="font-weight:bold;">${d.c.toFixed(2)}</td>`;
+        tbody.appendChild(row);
+      });
+    }
+
+  </script>
+</body>
+</html>
